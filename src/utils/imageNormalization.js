@@ -8,7 +8,7 @@
  * @param {number} maxDimension - Maximum width/height boundary (default 800px).
  * @returns {Promise<string>} - A Promise that resolves to the JPEG data URL.
  */
-export const normalizeImage = (file, maxDimension = 1280) => {
+export const normalizeImage = (file, maxDimension = 640) => {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith('image/')) {
       return reject(new Error('Invalid image file provided.'));
