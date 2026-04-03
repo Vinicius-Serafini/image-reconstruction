@@ -19,8 +19,8 @@ export const useGeneticEngine = () => {
    let testCanvas = null
    let testCtx = null
 
-   let cachedBrush1 = null 
-   
+   let cachedBrush1 = null
+
 
    let animationFrameId = null
    const BATCH_SIZE = 20; // Increased throughput for Academic Underpainting
@@ -46,7 +46,7 @@ export const useGeneticEngine = () => {
 
             bestCanvas = document.createElement('canvas'); bestCanvas.width = width; bestCanvas.height = height
             bestCtx = bestCanvas.getContext('2d', { willReadFrequently: true })
-            
+
             // Seed the canvas with the image's average tone preventing stark gaps
             bestCtx.fillStyle = fillHex; bestCtx.fillRect(0, 0, width, height)
 
@@ -65,24 +65,24 @@ export const useGeneticEngine = () => {
    const loopChunk = (config) => {
       if (!isRunning.value) return;
       const prox = currentProximity.value
-      
+
       // Academic Phasing (Task 14): Underpainting -> Layering -> Accents
       // Phase 1 (0-80%): Academic Underpainting (15x scale, 100% coverage fill)
       // Phase 2 (80-90%): Structural Layering (5x scale, balanced sampling)
       // Phase 3 (92-95%): Small Accents (2.0x scale, precision edge-sampling)
-      
+
       let phaseScale = 1;
-      let uniformWeight = 0.1; 
+      let uniformWeight = 0.1;
       let activeBrush = cachedBrush1;
       let currentPhaseInt = 1;
 
-      if (prox < 75) {
+      if (prox < 80) {
          currentPhaseText.value = "Phase 1 / 3: Academic Underpainting"
-         phaseScale = 20; uniformWeight = 1.0; activeBrush = cachedBrush1;
+         phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
          currentPhaseInt = 1;
       } else if (prox < 92) {
          currentPhaseText.value = "Phase 2 / 3: Structural Layering"
-         phaseScale = 8; uniformWeight = 0.4; activeBrush = cachedBrush1;
+         phaseScale = 5; uniformWeight = 0.4; activeBrush = cachedBrush1;
          currentPhaseInt = 2;
       } else {
          currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
@@ -121,26 +121,26 @@ export const useGeneticEngine = () => {
 
       // Task 22: If finished, reset for a new evolution from the same source
       if (currentProximity.value >= (config.targetProximity || 95)) {
-          // Recalculate mean shade for fresh seed
-          let totalShade = 0;
-          for (let i = 0; i < targetData.length; i += 4) totalShade += targetData[i];
-          const meanShade = Math.round(totalShade / (targetData.length / 4));
-          const fillHex = `#${meanShade.toString(16).padStart(2, '0').repeat(3)}`;
-          
-          bestCtx.fillStyle = fillHex; 
-          bestCtx.fillRect(0, 0, width, height);
-          
-          const bestImageArr = bestCtx.getImageData(0, 0, width, height).data;
-          currentProximity.value = calculateFitness(bestImageArr, targetData);
+         // Recalculate mean shade for fresh seed
+         let totalShade = 0;
+         for (let i = 0; i < targetData.length; i += 4) totalShade += targetData[i];
+         const meanShade = Math.round(totalShade / (targetData.length / 4));
+         const fillHex = `#${meanShade.toString(16).padStart(2, '0').repeat(3)}`;
+
+         bestCtx.fillStyle = fillHex;
+         bestCtx.fillRect(0, 0, width, height);
+
+         const bestImageArr = bestCtx.getImageData(0, 0, width, height).data;
+         currentProximity.value = calculateFitness(bestImageArr, targetData);
       }
 
       isRunning.value = true; loopChunk(config)
    }
 
    const resetEngine = () => {
-       isRunning.value = false; if (animationFrameId) cancelAnimationFrame(animationFrameId);
-       targetData = null; currentProximity.value = 0; currentPhaseText.value = "Engine Standing By..."
-       latestCanvasSrc.value = null
+      isRunning.value = false; if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      targetData = null; currentProximity.value = 0; currentPhaseText.value = "Engine Standing By..."
+      latestCanvasSrc.value = null
    }
 
    return { isRunning, currentProximity, currentPhaseText, latestCanvasSrc, toggleEngine, resetEngine }
