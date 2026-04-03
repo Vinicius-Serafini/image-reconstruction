@@ -24,7 +24,7 @@ export const useGeneticEngine = () => {
    let cachedBrush2 = null
 
    let animationFrameId = null
-   const BATCH_SIZE = 15; // Increased throughput for faster coverage
+   const BATCH_SIZE = 20; // Increased throughput for Academic Underpainting
 
    // Private Data constructor isolating extraction logic
    const extractTargetData = (dataUrl) => {
@@ -68,24 +68,24 @@ export const useGeneticEngine = () => {
       if (!isRunning.value) return;
       const prox = currentProximity.value
       
-      // Phase Transitions: Macro-to-Micro Scaling (Task 13 v2)
-      // Phase 1 (0-50%): Background/Macro. 1.0 Uniform. 15x Scale.
-      // Phase 2 (50-80%): Shape/Refinement. 0.4 Uniform. 4x Scale.
-      // Phase 3 (80-100%): Precision Edges. 0.1 Uniform. 1x Scale.
+      // Academic Phasing (Task 14): Underpainting -> Layering -> Accents
+      // Phase 1 (0-80%): Academic Underpainting (15x scale, 100% coverage fill)
+      // Phase 2 (80-90%): Structural Layering (5x scale, balanced sampling)
+      // Phase 3 (90-95%): High-Fidelity Accents (1.5x scale, precision edge-sampling)
       
       let phaseScale = 1;
       let uniformWeight = 0.1; 
       let activeBrush = cachedBrush2;
 
-      if (prox < 50) {
-         currentPhaseText.value = "Phase 1 / 3: Macro Shaping (Coverage focus)"
+      if (prox < 80) {
+         currentPhaseText.value = "Phase 1 / 3: Academic Underpainting"
          phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
-      } else if (prox < 80) {
-         currentPhaseText.value = "Phase 2 / 3: Detail Layering (Contour focus)"
-         phaseScale = 4; uniformWeight = 0.4; activeBrush = cachedBrush1;
+      } else if (prox < 90) {
+         currentPhaseText.value = "Phase 2 / 3: Structural Layering"
+         phaseScale = 5; uniformWeight = 0.4; activeBrush = cachedBrush1;
       } else {
-         currentPhaseText.value = "Phase 3 / 3: Precision Finalizing (Edge focus)"
-         phaseScale = 1; uniformWeight = 0.1; activeBrush = cachedBrush2;
+         currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
+         phaseScale = 1.5; uniformWeight = 0.1; activeBrush = cachedBrush2;
       }
 
       for (let i = 0; i < BATCH_SIZE; i++) {
