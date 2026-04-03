@@ -1,20 +1,21 @@
 /**
  * Renders a single mutated brush stroke onto the working canvas context.
  * It uses the Target Image's exact pixel shade and the Sobel angles mapping
- * while incorporating adaptive variance (Task 15):
- *  - Interiors: Consistent uniform shapes and colors.
- *  - Edges: High variance in size and texture for organic refining.
+ * while incorporating Phase-Specific adaptive roles (Task 16):
+ *  - Phases 1 & 2: Uniform Fill Mode (Zero variance, solid shapes).
+ *  - Phase 3: Edge Enforcement Mode (Needle geometry, high alignment).
  *
  * @param {CanvasRenderingContext2D} ctx - Working canvas 2D context.
  * @param {number} x - Brush center X coordinate.
  * @param {number} y - Brush center Y coordinate.
  * @param {Uint8ClampedArray} targetData - Grayscale Image Pixel Array.
- * @param {Float32Array} angleMap - Directional Sobel Array mapped in degrees.
- * @param {Float32Array} magnitudeMap - Gradient magnitude map (Task 15).
+ * @param {Float32Array} angleMap - Smoothed Directional Sobel Array.
+ * @param {Float32Array} magnitudeMap - Gradient magnitude map.
  * @param {number} width - Base image width.
  * @param {Object} config - The global Vue configuration.
  * @param {HTMLImageElement} brushImage - Organic brush asset.
  * @param {number} phaseScaleLimit - Scale multiplier from the current phase.
+ * @param {number} currentPhase - Integer 1, 2, or 3 (Task 16).
  */
 
 let globalTintCanvas = null;
@@ -32,7 +33,7 @@ const pullTintMask = (brushWidth, brushHeight) => {
     return { tb: globalTintCanvas, tx: globalTintCtx };
 }
 
-export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, width, config, brushImage = null, phaseScaleLimit = 1) => {
+export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, width, config, brushImage = null, phaseScaleLimit = 1, currentPhase = 1) => {
   const safeX = Math.floor(Math.max(0, Math.min(width - 1, x)));
   const safeY = Math.floor(Math.max(0, Math.min((targetData.length/4/width) - 1, y)));
   const safeIndex = safeY * width + safeX;
@@ -40,24 +41,27 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   const targetShade = targetData[safeIndex * 4]; 
   const nativeAngle = angleMap[safeIndex] || 0;
   
-  // Task 15 Adaptive Logic: Sample local magnitude to identify shape interiors
-  const localMagnitude = magnitudeMap ? (magnitudeMap[safeIndex] || 0) : 0;
-  const isEdge = localMagnitude > 0.15; // Discrete threshold for "inside" vs "edge"
-
+  // Phase-Based Role Logic (Task 16)
   let brushWidth = 6 * phaseScaleLimit;
   let brushHeight = 18 * phaseScaleLimit;
 
-  // Rule: Only the edges should have variance (Task 15)
-  if (isEdge) {
+  if (currentPhase < 3) {
+    // Rule: Phase 1 & 2 must be strictly uniform to cover the canvas correctly (Task 16)
+    // We ignore sizeMutationChance here to ensure solid fields of color.
+    brushWidth *= 1.25; // Increase width to prevent gaps between big/medium strokes
+  } else {
+    // Rule: Phase 3 must enforce edges and sharp angles (Task 16)
+    // Using "Needle Geometry" (long and thin) for precision contours.
+    brushWidth *= 0.5; // Thinner
+    brushHeight *= 1.5; // Longer
+
+    // Variance is strictly for edge vibration in the final detailing phase
     if (Math.random() < ((config.sizeMutationChance ?? 5) / 100)) {
         const variancePercentage = config.brushSizeVar / 100;
         const varFactor = (Math.random() * 2 - 1) * variancePercentage;
         brushWidth += brushWidth * varFactor;
         brushHeight += brushHeight * varFactor;
     }
-  } else {
-    // Inside a shape: Ensure brushes are slightly broader to cover ground uniformly
-    brushWidth *= 1.1; 
   }
 
   const angleRad = nativeAngle * (Math.PI / 180);

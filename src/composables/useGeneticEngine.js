@@ -76,16 +76,20 @@ export const useGeneticEngine = () => {
       let phaseScale = 1;
       let uniformWeight = 0.1; 
       let activeBrush = cachedBrush2;
+      let currentPhaseInt = 1;
 
       if (prox < 80) {
          currentPhaseText.value = "Phase 1 / 3: Academic Underpainting"
          phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
-      } else if (prox < 90) {
+         currentPhaseInt = 1;
+      } else if (prox < 92) {
          currentPhaseText.value = "Phase 2 / 3: Structural Layering"
          phaseScale = 5; uniformWeight = 0.4; activeBrush = cachedBrush1;
+         currentPhaseInt = 2;
       } else {
          currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
-         phaseScale = 1.5; uniformWeight = 0.1; activeBrush = cachedBrush2;
+         phaseScale = 1.5; uniformWeight = 0.05; activeBrush = cachedBrush2;
+         currentPhaseInt = 3;
       }
 
       for (let i = 0; i < BATCH_SIZE; i++) {
@@ -94,8 +98,8 @@ export const useGeneticEngine = () => {
          // Blended Sampling logic ensuring all canvas has strokes
          const pos = sampleBlended(config.magnitudeMap, width, height, uniformWeight);
 
-         // Paint with smooth angles and adaptive variance (Interior vs Edge)
-         drawBrushStroke(testCtx, pos.x, pos.y, targetData, config.angleMap, config.magnitudeMap, width, config, activeBrush, phaseScale)
+         // Paint with adaptive phase-specific roles (Task 16)
+         drawBrushStroke(testCtx, pos.x, pos.y, targetData, config.angleMap, config.magnitudeMap, width, config, activeBrush, phaseScale, currentPhaseInt)
 
          const testImgData = testCtx.getImageData(0, 0, width, height).data
          const fitness = calculateFitness(testImgData, targetData)
