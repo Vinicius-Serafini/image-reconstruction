@@ -94,8 +94,8 @@ export const useGeneticEngine = () => {
          // Blended Sampling logic ensuring all canvas has strokes
          const pos = sampleBlended(config.magnitudeMap, width, height, uniformWeight);
 
-         // Paint with smooth angles (EdgeMap already smoothed for uniform flows)
-         drawBrushStroke(testCtx, pos.x, pos.y, targetData, config.angleMap, width, config, activeBrush, phaseScale)
+         // Paint with smooth angles and adaptive variance (Interior vs Edge)
+         drawBrushStroke(testCtx, pos.x, pos.y, targetData, config.angleMap, config.magnitudeMap, width, config, activeBrush, phaseScale)
 
          const testImgData = testCtx.getImageData(0, 0, width, height).data
          const fitness = calculateFitness(testImgData, targetData)
