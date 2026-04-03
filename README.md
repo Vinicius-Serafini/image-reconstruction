@@ -72,6 +72,16 @@ Build the project for production:
 npm run build
 ```
 
+### 🌐 Deployment
+
+This project is configured for automated deployment to **GitHub Pages** via GitHub Actions.
+
+- **Automated Workflow**: Every push to the `main` branch triggers the `.github/workflows/deploy.yml` action, which builds the project and deploys it to the `gh-pages` branch.
+- **Live Demo**: Once deployed, the project is available at: `https://Vinicius-Serafini.github.io/image-reconstruction/`
+
+> [!TIP]
+> Ensure that GitHub Actions has "Read and write permissions" enabled in your repository settings (**Settings > Actions > General > Workflow permissions**).
+
 ---
 
 ## 🏗️ Project Structure
