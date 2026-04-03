@@ -66,26 +66,25 @@ export const useGeneticEngine = () => {
       if (!isRunning.value) return;
       const prox = currentProximity.value
 
-      // Academic Phasing (Task 14): Underpainting -> Layering -> Accents
-      // Phase 1 (0-80%): Academic Underpainting (15x scale, 100% coverage fill)
-      // Phase 2 (80-90%): Structural Layering (5x scale, balanced sampling)
-      // Phase 3 (92-95%): Small Accents (2.0x scale, precision edge-sampling)
-
+      // Pure Academic Mastery (Task 31): Underpainting -> Structural Maestro
+      // Phase 1 (0-75%): Bulk Underpainting (20x scale)
+      // Phase 2 (75-95%): Academic Mastery (8x scale)
+      
       let phaseScale = 1;
-      let uniformWeight = 0.1;
+      let uniformWeight = 0.1; 
       let activeBrush = cachedBrush1;
       let currentPhaseInt = 1;
 
-      if (prox < 80) {
-         currentPhaseText.value = "Phase 1 / 3: Academic Underpainting"
-         phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
+      if (prox < 70) {
+         currentPhaseText.value = "Phase 1 / 3: Bulk Underpainting"
+         phaseScale = 20; uniformWeight = 1.0; activeBrush = cachedBrush1;
          currentPhaseInt = 1;
       } else if (prox < 92) {
-         currentPhaseText.value = "Phase 2 / 3: Structural Layering"
-         phaseScale = 5; uniformWeight = 0.4; activeBrush = cachedBrush1;
+         currentPhaseText.value = "Phase 2 / 3: Structural Mastery"
+         phaseScale = 8; uniformWeight = 0.4; activeBrush = cachedBrush1;
          currentPhaseInt = 2;
       } else {
-         currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
+         currentPhaseText.value = "Phase 3 / 3: Precision Accents"
          phaseScale = 1.2; uniformWeight = 0.05; activeBrush = cachedBrush1;
          currentPhaseInt = 3;
       }

@@ -33,24 +33,61 @@ const pullTintMask = (brushWidth, brushHeight) => {
    return { tb: globalTintCanvas, tx: globalTintCtx };
 }
 
+const getGuidedAngle = (x, y, width, height, angleMap, magnitudeMap) => {
+   const localMag = magnitudeMap[y * width + x];
+   if (localMag > 30) return angleMap[y * width + x]; // Already on an edge
+
+   // Search neighborhood for stronger edge (Task 31: Nearest Edge Flow)
+   let maxMag = localMag;
+   let bestAngle = angleMap[y * width + x];
+   const searchRadius = 8;
+   
+   for (let r = 1; r <= searchRadius; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+         for (let dx = -r; dx <= r; dx++) {
+            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue; 
+            const nx = x + dx; const ny = y + dy;
+            if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+            const nMag = magnitudeMap[ny * width + nx];
+            if (nMag > maxMag) {
+               maxMag = nMag;
+               bestAngle = angleMap[ny * width + nx];
+            }
+         }
+      }
+      if (maxMag > 50) break; // Found a strong enough edge, stop searching
+   }
+   return bestAngle;
+}
+
 export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, width, config, brushImage = null, phaseScaleLimit = 1, currentPhase = 1) => {
+   const height = Math.floor(targetData.length / 4 / width);
    const safeX = Math.floor(Math.max(0, Math.min(width - 1, x)));
-   const safeY = Math.floor(Math.max(0, Math.min((targetData.length / 4 / width) - 1, y)));
+   const safeY = Math.floor(Math.max(0, Math.min(height - 1, y)));
    const safeIndex = safeY * width + safeX;
 
    const targetShade = targetData[safeIndex * 4];
-   const nativeAngle = angleMap[safeIndex] || 0;
+   
+   // Form-Guided Rotation (Task 31: Search for nearest edge)
+   const nativeAngle = getGuidedAngle(safeX, safeY, width, height, angleMap, magnitudeMap);
 
    // Value Jitter (Task 17: Organic Tone)
    const shadeJitter = (Math.random() * 10 - 5);
    const displayShade = Math.max(0, Math.min(255, Math.round(targetShade + shadeJitter)));
 
-   // Opacity / Flow (Task 17)
-   let flow = (config.brushFlow ?? 80) / 100;
-   if (currentPhase === 3) flow *= (0.4 + Math.random() * 0.6); // Variable detail transparency
+   // Opacity / Flow (Task 17 & 28: Glazing)
+   let baseFlow = (config.brushFlow ?? 80) / 100;
+   const flowJitter = (0.8 + Math.random() * 0.4); // Task 28: +/- 20% glazy variance
+   let flow = baseFlow * flowJitter;
+   if (currentPhase === 3) flow *= (0.4 + Math.random() * 0.6); // Task 32: Delicate layering
 
+   // Academic Mastery: Form-Following Geometry (Task 28)
+   const localMagnitude = magnitudeMap[safeIndex] || 0;
+   // Strong edges (higher magnitude) get longer, thinner "contour" strokes
+   const lengthFactor = 1.0 + (localMagnitude / 255) * 1.5; 
+   
    let brushWidth = 6 * phaseScaleLimit;
-   let brushHeight = 18 * phaseScaleLimit;
+   let brushHeight = 18 * phaseScaleLimit * lengthFactor;
 
    if (currentPhase < 3) {
       brushWidth *= 1.25;
