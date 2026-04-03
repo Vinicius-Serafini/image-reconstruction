@@ -1,9 +1,8 @@
-import { ref } from 'vue'
+﻿import { ref } from 'vue'
 import { calculateFitness } from '../utils/geneticFitness.js'
 import { drawBrushStroke } from '../utils/brushRenderer.js'
 import { sampleBlended } from '../utils/sampleFromMask.js'
 import brush1Src from '../assets/brush 1.png'
-import brush2Src from '../assets/brush 2.png'
 
 export const useGeneticEngine = () => {
    const isRunning = ref(false)
@@ -21,7 +20,7 @@ export const useGeneticEngine = () => {
    let testCtx = null
 
    let cachedBrush1 = null 
-   let cachedBrush2 = null
+   
 
    let animationFrameId = null
    const BATCH_SIZE = 20; // Increased throughput for Academic Underpainting
@@ -34,7 +33,6 @@ export const useGeneticEngine = () => {
             width = img.width; height = img.height
 
             if (!cachedBrush1) { cachedBrush1 = new Image(); cachedBrush1.src = brush1Src }
-            if (!cachedBrush2) { cachedBrush2 = new Image(); cachedBrush2.src = brush2Src }
 
             const tCanvas = document.createElement('canvas'); tCanvas.width = width; tCanvas.height = height
             const tCtx = tCanvas.getContext('2d', { willReadFrequently: true }); tCtx.drawImage(img, 0, 0, width, height)
@@ -71,11 +69,11 @@ export const useGeneticEngine = () => {
       // Academic Phasing (Task 14): Underpainting -> Layering -> Accents
       // Phase 1 (0-80%): Academic Underpainting (15x scale, 100% coverage fill)
       // Phase 2 (80-90%): Structural Layering (5x scale, balanced sampling)
-      // Phase 3 (90-95%): High-Fidelity Accents (1.5x scale, precision edge-sampling)
+      // Phase 3 (92-95%): Small Accents (2.0x scale, precision edge-sampling)
       
       let phaseScale = 1;
       let uniformWeight = 0.1; 
-      let activeBrush = cachedBrush2;
+      let activeBrush = cachedBrush1;
       let currentPhaseInt = 1;
 
       if (prox < 80) {
@@ -88,7 +86,7 @@ export const useGeneticEngine = () => {
          currentPhaseInt = 2;
       } else {
          currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
-         phaseScale = 1.5; uniformWeight = 0.05; activeBrush = cachedBrush2;
+         phaseScale = 2.0; uniformWeight = 0.05; activeBrush = cachedBrush1;
          currentPhaseInt = 3;
       }
 
