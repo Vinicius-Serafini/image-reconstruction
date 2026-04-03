@@ -55,7 +55,7 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   if (currentPhase < 3) {
     brushWidth *= 1.25; 
   } else {
-    brushWidth *= 0.5; brushHeight *= 1.5;
+    // Maintain original proportions as per Task 20 feedback
     if (Math.random() < ((config.sizeMutationChance ?? 5) / 100)) {
         const variancePercentage = config.brushSizeVar / 100;
         const varFactor = (Math.random() * 2 - 1) * variancePercentage;

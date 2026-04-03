@@ -1,4 +1,4 @@
-﻿import { ref } from 'vue'
+import { ref } from 'vue'
 import { calculateFitness } from '../utils/geneticFitness.js'
 import { drawBrushStroke } from '../utils/brushRenderer.js'
 import { sampleBlended } from '../utils/sampleFromMask.js'
@@ -86,7 +86,7 @@ export const useGeneticEngine = () => {
          currentPhaseInt = 2;
       } else {
          currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
-         phaseScale = 2.0; uniformWeight = 0.05; activeBrush = cachedBrush1;
+         phaseScale = 1.2; uniformWeight = 0.05; activeBrush = cachedBrush1;
          currentPhaseInt = 3;
       }
 
