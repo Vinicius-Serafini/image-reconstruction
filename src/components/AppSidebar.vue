@@ -104,6 +104,11 @@ const handleFileUpload = async (event) => {
             :modelValue="config.sizeMutationChance"
             @update:modelValue="val => updateConfig('sizeMutationChance', val)" />
           <ControlSlider 
+            label="Brush Flow" 
+            :min="1" :max="100" :step="1" unit="%"
+            :modelValue="config.brushFlow"
+            @update:modelValue="val => updateConfig('brushFlow', val)" />
+          <ControlSlider 
             label="Angle Variance" 
             :min="0" :max="180" :step="1" unit="°"
             :modelValue="config.brushAngleVar"

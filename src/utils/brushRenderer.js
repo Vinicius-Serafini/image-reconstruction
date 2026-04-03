@@ -1,9 +1,9 @@
 /**
  * Renders a single mutated brush stroke onto the working canvas context.
- * It uses the Target Image's exact pixel shade and the Sobel angles mapping
- * while incorporating Phase-Specific adaptive roles (Task 16):
- *  - Phases 1 & 2: Uniform Fill Mode (Zero variance, solid shapes).
- *  - Phase 3: Edge Enforcement Mode (Needle geometry, high alignment).
+ * Features Painterly Depth (Task 17):
+ *  - Opacity Layering: Strokes build up tone over time (Flow).
+ *  - Value Jitter: Organic shade variations (+/- 5 levels).
+ *  - Multi-Stroke Scumbling: Overlapping offsets for Phase 1 & 2 textures.
  *
  * @param {CanvasRenderingContext2D} ctx - Working canvas 2D context.
  * @param {number} x - Brush center X coordinate.
@@ -15,7 +15,7 @@
  * @param {Object} config - The global Vue configuration.
  * @param {HTMLImageElement} brushImage - Organic brush asset.
  * @param {number} phaseScaleLimit - Scale multiplier from the current phase.
- * @param {number} currentPhase - Integer 1, 2, or 3 (Task 16).
+ * @param {number} currentPhase - Integer 1, 2, or 3.
  */
 
 let globalTintCanvas = null;
@@ -41,21 +41,21 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   const targetShade = targetData[safeIndex * 4]; 
   const nativeAngle = angleMap[safeIndex] || 0;
   
-  // Phase-Based Role Logic (Task 16)
+  // Value Jitter (Task 17: Organic Tone)
+  const shadeJitter = (Math.random() * 10 - 5); 
+  const displayShade = Math.max(0, Math.min(255, Math.round(targetShade + shadeJitter)));
+
+  // Opacity / Flow (Task 17)
+  let flow = (config.brushFlow ?? 80) / 100;
+  if (currentPhase === 3) flow *= (0.4 + Math.random() * 0.6); // Variable detail transparency
+
   let brushWidth = 6 * phaseScaleLimit;
   let brushHeight = 18 * phaseScaleLimit;
 
   if (currentPhase < 3) {
-    // Rule: Phase 1 & 2 must be strictly uniform to cover the canvas correctly (Task 16)
-    // We ignore sizeMutationChance here to ensure solid fields of color.
-    brushWidth *= 1.25; // Increase width to prevent gaps between big/medium strokes
+    brushWidth *= 1.25; 
   } else {
-    // Rule: Phase 3 must enforce edges and sharp angles (Task 16)
-    // Using "Needle Geometry" (long and thin) for precision contours.
-    brushWidth *= 0.5; // Thinner
-    brushHeight *= 1.5; // Longer
-
-    // Variance is strictly for edge vibration in the final detailing phase
+    brushWidth *= 0.5; brushHeight *= 1.5;
     if (Math.random() < ((config.sizeMutationChance ?? 5) / 100)) {
         const variancePercentage = config.brushSizeVar / 100;
         const varFactor = (Math.random() * 2 - 1) * variancePercentage;
@@ -69,6 +69,7 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angleRad);
+  ctx.globalAlpha = flow;
   
   if (brushImage) {
      const { tb, tx } = pullTintMask(brushWidth, brushHeight);
@@ -76,11 +77,20 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
      tx.globalCompositeOperation = 'source-over';
      tx.drawImage(brushImage, 0, 0, brushWidth, brushHeight);
      tx.globalCompositeOperation = 'source-in';
-     tx.fillStyle = `rgb(${targetShade}, ${targetShade}, ${targetShade})`;
+     tx.fillStyle = `rgb(${displayShade}, ${displayShade}, ${displayShade})`;
      tx.fillRect(0, 0, brushWidth, brushHeight);
+     
+     // Draw core stroke
      ctx.drawImage(tb, 0, 0, brushWidth, brushHeight, -brushWidth / 2, -brushHeight / 2, brushWidth, brushHeight);
+     
+     // Task 17: Multi-Stroke Scumbling for Blocking
+     if (currentPhase < 3) {
+        const ox = (Math.random() * 4 - 2);
+        const oy = (Math.random() * 4 - 2);
+        ctx.drawImage(tb, 0, 0, brushWidth, brushHeight, (-brushWidth / 2) + ox, (-brushHeight / 2) + oy, brushWidth, brushHeight);
+     }
   } else {
-     ctx.fillStyle = `rgb(${targetShade}, ${targetShade}, ${targetShade})`;
+     ctx.fillStyle = `rgb(${displayShade}, ${displayShade}, ${displayShade})`;
      ctx.fillRect(-brushWidth / 2, -brushHeight / 2, brushWidth, brushHeight);
   }
 
