@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { calculateFitness } from '../utils/geneticFitness.js'
 import { drawBrushStroke } from '../utils/brushRenderer.js'
-import { samplePosition, sampleUniform } from '../utils/sampleFromMask.js'
+import { sampleBlended } from '../utils/sampleFromMask.js'
 import brush1Src from '../assets/brush 1.png'
 import brush2Src from '../assets/brush 2.png'
 
@@ -24,167 +24,106 @@ export const useGeneticEngine = () => {
    let cachedBrush2 = null
 
    let animationFrameId = null
-   const BATCH_SIZE = 10; // Rapidly evaluated brush mutations per visual frame 
+   const BATCH_SIZE = 15; // Increased throughput for faster coverage
 
    // Private Data constructor isolating extraction logic
    const extractTargetData = (dataUrl) => {
       return new Promise((resolve, reject) => {
          const img = new Image()
          img.onload = () => {
-            width = img.width
-            height = img.height
+            width = img.width; height = img.height
 
-            // Cache both brush assets once on first boot
-            if (!cachedBrush1) {
-               cachedBrush1 = new Image()
-               cachedBrush1.src = brush1Src
-            }
-            if (!cachedBrush2) {
-               cachedBrush2 = new Image()
-               cachedBrush2.src = brush2Src
-            }
+            if (!cachedBrush1) { cachedBrush1 = new Image(); cachedBrush1.src = brush1Src }
+            if (!cachedBrush2) { cachedBrush2 = new Image(); cachedBrush2.src = brush2Src }
 
-            // Extract the master target pixel map
-            const tCanvas = document.createElement('canvas')
-            tCanvas.width = width
-            tCanvas.height = height
-            const tCtx = tCanvas.getContext('2d', { willReadFrequently: true })
-            tCtx.drawImage(img, 0, 0, width, height)
+            const tCanvas = document.createElement('canvas'); tCanvas.width = width; tCanvas.height = height
+            const tCtx = tCanvas.getContext('2d', { willReadFrequently: true }); tCtx.drawImage(img, 0, 0, width, height)
             targetData = tCtx.getImageData(0, 0, width, height).data
 
-            // Scaffolding rendering container matching target size perfectly
-            bestCanvas = document.createElement('canvas')
-            bestCanvas.width = width
-            bestCanvas.height = height
+            // Task 13 (v2): Calculate Mean Grayscale for initial fill (No Gaps)
+            let totalShade = 0;
+            for (let i = 0; i < targetData.length; i += 4) totalShade += targetData[i];
+            const meanShade = Math.round(totalShade / (targetData.length / 4));
+            const fillHex = `#${meanShade.toString(16).padStart(2, '0').repeat(3)}`;
+
+            bestCanvas = document.createElement('canvas'); bestCanvas.width = width; bestCanvas.height = height
             bestCtx = bestCanvas.getContext('2d', { willReadFrequently: true })
             
-            // Replicate initial condition securely
-            bestCtx.fillStyle = '#FFFFFF'
-            bestCtx.fillRect(0, 0, width, height)
+            // Seed the canvas with the image's average tone preventing stark gaps
+            bestCtx.fillStyle = fillHex; bestCtx.fillRect(0, 0, width, height)
 
-            // Scaffolding volatile test container
-            testCanvas = document.createElement('canvas')
-            testCanvas.width = width
-            testCanvas.height = height
+            testCanvas = document.createElement('canvas'); testCanvas.width = width; testCanvas.height = height
             testCtx = testCanvas.getContext('2d', { willReadFrequently: true })
 
-            // Resolve initial score (Blank vs Target) safely
             const bestImageArr = bestCtx.getImageData(0, 0, width, height).data
             currentProximity.value = calculateFitness(bestImageArr, targetData)
-            
             latestCanvasSrc.value = bestCanvas.toDataURL('image/jpeg', 0.8)
             resolve()
          }
-         img.onerror = () => reject(new Error("Engine Bootstrap Target Mapping Failed"))
-         img.src = dataUrl
+         img.onerror = () => reject(new Error("Engine Bootstrap Failed")); img.src = dataUrl
       })
    }
 
-   // Recursive Master Loop
    const loopChunk = (config) => {
       if (!isRunning.value) return;
-
       const prox = currentProximity.value
       
-      // Phase boundaries establish 3 strict mathematical limits:
-      // Phase 1 (Macro Base): 0-50% - Huge brushes, uniform sampling
-      // Phase 2 (Medium Layering): 50-80% - Medium brushes, edge-weighted sampling
-      // Phase 3 (Detail Finishing): 80-100% - Fine brushes, edge-weighted sampling
-      let phaseScale = 1
-      let activeBrush = cachedBrush2
+      // Phase Transitions: Macro-to-Micro Scaling (Task 13 v2)
+      // Phase 1 (0-50%): Background/Macro. 1.0 Uniform. 15x Scale.
+      // Phase 2 (50-80%): Shape/Refinement. 0.4 Uniform. 4x Scale.
+      // Phase 3 (80-100%): Precision Edges. 0.1 Uniform. 1x Scale.
+      
+      let phaseScale = 1;
+      let uniformWeight = 0.1; 
+      let activeBrush = cachedBrush2;
 
       if (prox < 50) {
-         currentPhaseText.value = "Phase 1 / 3: Macro Blocking"
-         phaseScale = 15
-         activeBrush = cachedBrush1
+         currentPhaseText.value = "Phase 1 / 3: Macro Shaping (Coverage focus)"
+         phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
       } else if (prox < 80) {
-         currentPhaseText.value = "Phase 2 / 3: Shape Layering"
-         phaseScale = 5
-         activeBrush = cachedBrush1
+         currentPhaseText.value = "Phase 2 / 3: Detail Layering (Contour focus)"
+         phaseScale = 4; uniformWeight = 0.4; activeBrush = cachedBrush1;
       } else {
-         currentPhaseText.value = "Phase 3 / 3: Atomic Detailing"
-         phaseScale = 1
-         activeBrush = cachedBrush2
+         currentPhaseText.value = "Phase 3 / 3: Precision Finalizing (Edge focus)"
+         phaseScale = 1; uniformWeight = 0.1; activeBrush = cachedBrush2;
       }
 
-      // Phase 1 uses fully uniform sampling (broad canvas exploration)
-      // Phases 2-3 use magnitude-weighted sampling (focus on edges & details)
-      const useMask = prox >= 50 && config.magnitudeMap;
-
       for (let i = 0; i < BATCH_SIZE; i++) {
-         // Restore from latest successful state
          testCtx.drawImage(bestCanvas, 0, 0)
 
-         // Sample coordinates based on current phase
-         const pos = useMask
-           ? samplePosition(config.magnitudeMap, width, height)
-           : sampleUniform(width, height)
+         // Blended Sampling logic ensuring all canvas has strokes
+         const pos = sampleBlended(config.magnitudeMap, width, height, uniformWeight);
 
-         // Paint with phase-appropriate brush and scale
+         // Paint with smooth angles (EdgeMap already smoothed for uniform flows)
          drawBrushStroke(testCtx, pos.x, pos.y, targetData, config.angleMap, width, config, activeBrush, phaseScale)
 
-         // Assess viability against fitness boundary
          const testImgData = testCtx.getImageData(0, 0, width, height).data
          const fitness = calculateFitness(testImgData, targetData)
 
-         // Natural Selection filter
          if (fitness > currentProximity.value) {
-            currentProximity.value = fitness
-            // Consolidate superior genes gracefully
-            bestCtx.drawImage(testCanvas, 0, 0)
+            currentProximity.value = fitness; bestCtx.drawImage(testCanvas, 0, 0)
          }
       }
 
-      // Expose render stream
       latestCanvasSrc.value = bestCanvas.toDataURL('image/jpeg', 0.8)
-
-      // Break when target proximity reached
-      if (currentProximity.value >= (config.targetProximity || 95)) {
-         isRunning.value = false
-      }
-
-      // Propagate to next animation frame
-      if (isRunning.value) {
-         animationFrameId = requestAnimationFrame(() => loopChunk(config))
-      }
+      if (currentProximity.value >= (config.targetProximity || 95)) isRunning.value = false;
+      if (isRunning.value) animationFrameId = requestAnimationFrame(() => loopChunk(config))
    }
 
    const toggleEngine = async (config) => {
       if (isRunning.value) {
-         isRunning.value = false
-         if (animationFrameId) cancelAnimationFrame(animationFrameId)
-         return
+         isRunning.value = false; if (animationFrameId) cancelAnimationFrame(animationFrameId); return
       }
-
-      if (!config.quantizedImage || !config.angleMap) {
-         alert("Please finish uploading an image mapping before rendering!")
-         return
-      }
-
-      // Trigger structural extraction if empty
-      if (!targetData) {
-         await extractTargetData(config.quantizedImage)
-      }
-
-      isRunning.value = true
-      loopChunk(config)
+      if (!config.quantizedImage || !config.angleMap) { alert("Upload image first!"); return }
+      if (!targetData) await extractTargetData(config.quantizedImage)
+      isRunning.value = true; loopChunk(config)
    }
 
    const resetEngine = () => {
-       isRunning.value = false
-       if (animationFrameId) cancelAnimationFrame(animationFrameId)
-       targetData = null
-       currentProximity.value = 0
-       currentPhaseText.value = "Engine Standing By..."
+       isRunning.value = false; if (animationFrameId) cancelAnimationFrame(animationFrameId);
+       targetData = null; currentProximity.value = 0; currentPhaseText.value = "Engine Standing By..."
        latestCanvasSrc.value = null
    }
 
-   return {
-      isRunning,
-      currentProximity,
-      currentPhaseText,
-      latestCanvasSrc,
-      toggleEngine,
-      resetEngine
-   }
+   return { isRunning, currentProximity, currentPhaseText, latestCanvasSrc, toggleEngine, resetEngine }
 }
