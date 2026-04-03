@@ -118,6 +118,22 @@ export const useGeneticEngine = () => {
       }
       if (!config.quantizedImage || !config.angleMap) { alert("Upload image first!"); return }
       if (!targetData) await extractTargetData(config.quantizedImage)
+
+      // Task 22: If finished, reset for a new evolution from the same source
+      if (currentProximity.value >= (config.targetProximity || 95)) {
+          // Recalculate mean shade for fresh seed
+          let totalShade = 0;
+          for (let i = 0; i < targetData.length; i += 4) totalShade += targetData[i];
+          const meanShade = Math.round(totalShade / (targetData.length / 4));
+          const fillHex = `#${meanShade.toString(16).padStart(2, '0').repeat(3)}`;
+          
+          bestCtx.fillStyle = fillHex; 
+          bestCtx.fillRect(0, 0, width, height);
+          
+          const bestImageArr = bestCtx.getImageData(0, 0, width, height).data;
+          currentProximity.value = calculateFitness(bestImageArr, targetData);
+      }
+
       isRunning.value = true; loopChunk(config)
    }
 

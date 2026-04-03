@@ -47,11 +47,40 @@ const handleFileUpload = async (event) => {
     </button>
   </div>
 
-  <!-- Sidebar panel -->
-  <aside
-    class="w-full lg:w-[300px] lg:min-h-screen bg-white border-r border-slate-100 shadow-md flex flex-col z-10 overflow-y-auto transition-all"
-    :class="isMobileOpen ? 'block' : 'hidden lg:flex'"
+  <!-- Mobile Overlay (Backdrop) -->
+  <transition
+    enter-active-class="transition-opacity ease-linear duration-300"
+    enter-from-class="opacity-0"
+    enter-to-class="opacity-100"
+    leave-active-class="transition-opacity ease-linear duration-300"
+    leave-from-class="opacity-100"
+    leave-to-class="opacity-0"
   >
+    <div v-if="isMobileOpen" @click="isMobileOpen = false" class="lg:hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50"></div>
+  </transition>
+
+  <!-- Sidebar panel (Drawer on mobile, Flex on Desktop) -->
+  <aside
+    class="
+      fixed inset-y-0 left-0 z-[60] w-[300px] bg-white border-r border-slate-100 shadow-xl overflow-y-auto 
+      transition-transform duration-300 ease-in-out transform
+      lg:static lg:translate-x-0 lg:shadow-md lg:z-10
+    "
+    :class="isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+  >
+    <!-- Drawer Header (mobile only) -->
+    <div class="lg:hidden px-6 py-6 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-widest">Configuration</h3>
+        <p class="text-[10px] text-slate-400">Adjust the generation engine</p>
+      </div>
+      <button @click="isMobileOpen = false" class="p-2 text-slate-400 hover:text-slate-600">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
     <!-- Header (desktop only) -->
     <div class="hidden lg:block px-6 pt-8 pb-4 border-b border-slate-100">
       <h1 class="text-xl font-bold text-slate-800 tracking-tight">Genetic Painter</h1>
@@ -134,8 +163,8 @@ const handleFileUpload = async (event) => {
       </div>
     </div>
 
-    <!-- Action Button -->
-    <div class="px-5 pb-6 pt-3 border-t border-slate-100">
+    <!-- Action Button (Desktop Only) -->
+    <div class="hidden lg:block px-5 pb-6 pt-3 border-t border-slate-100">
       <button
         @click="$emit('toggleEngine')"
         :class="isRunning
@@ -147,4 +176,28 @@ const handleFileUpload = async (event) => {
       </button>
     </div>
   </aside>
+
+  <!-- Mobile Floating Footer (Task 21) -->
+  <div class="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-3rem)] max-w-sm">
+    <button
+      @click="$emit('toggleEngine')"
+      :class="isRunning
+        ? 'bg-red-500/90 shadow-red-200/50'
+        : 'bg-blue-600/90 shadow-blue-200/50'"
+      class="w-full py-4 px-6 text-white font-bold rounded-2xl shadow-xl backdrop-blur-md transition-all active:scale-90 flex items-center justify-center space-x-3 text-base tracking-wider border border-white/20"
+    >
+      <span v-if="isRunning" class="flex items-center space-x-2">
+         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+         </svg>
+         <span>Pause Generation</span>
+      </span>
+      <span v-else class="flex items-center space-x-2">
+         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+           <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+         </svg>
+         <span>Start Generation</span>
+      </span>
+    </button>
+  </div>
 </template>

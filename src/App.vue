@@ -80,6 +80,7 @@ watch(
       :currentProximity="engine.currentProximity.value"
       :latestCanvasSrc="engine.latestCanvasSrc.value"
       :currentPhaseText="engine.currentPhaseText.value"
+      @update:config="Object.assign(config, $event)"
     />
   </div>
 </template>
