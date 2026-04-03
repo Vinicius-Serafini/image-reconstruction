@@ -45,12 +45,19 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   const shadeJitter = (Math.random() * 10 - 5); 
   const displayShade = Math.max(0, Math.min(255, Math.round(targetShade + shadeJitter)));
 
-  // Opacity / Flow (Task 17)
-  let flow = (config.brushFlow ?? 80) / 100;
-  if (currentPhase === 3) flow *= (0.4 + Math.random() * 0.6); // Variable detail transparency
+  // Opacity / Flow (Task 17 & 28: Glazing)
+  let baseFlow = (config.brushFlow ?? 80) / 100;
+  const flowJitter = (0.8 + Math.random() * 0.4); // Task 28: +/- 20% glazy variance
+  let flow = baseFlow * flowJitter;
+  if (currentPhase === 3) flow *= (0.4 + Math.random() * 0.6); 
 
+  // Academic Mastery: Form-Following Geometry (Task 28)
+  const localMagnitude = magnitudeMap[safeIndex] || 0;
+  // Strong edges (higher magnitude) get longer, thinner "contour" strokes
+  const lengthFactor = 1.0 + (localMagnitude / 255) * 1.5; 
+  
   let brushWidth = 6 * phaseScaleLimit;
-  let brushHeight = 18 * phaseScaleLimit;
+  let brushHeight = 18 * phaseScaleLimit * lengthFactor;
 
   if (currentPhase < 3) {
     brushWidth *= 1.25; 

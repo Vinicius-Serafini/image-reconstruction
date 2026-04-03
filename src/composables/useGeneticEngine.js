@@ -76,13 +76,13 @@ export const useGeneticEngine = () => {
       let activeBrush = cachedBrush1;
       let currentPhaseInt = 1;
 
-      if (prox < 80) {
+      if (prox < 75) {
          currentPhaseText.value = "Phase 1 / 3: Academic Underpainting"
-         phaseScale = 15; uniformWeight = 1.0; activeBrush = cachedBrush1;
+         phaseScale = 20; uniformWeight = 1.0; activeBrush = cachedBrush1;
          currentPhaseInt = 1;
       } else if (prox < 92) {
          currentPhaseText.value = "Phase 2 / 3: Structural Layering"
-         phaseScale = 5; uniformWeight = 0.4; activeBrush = cachedBrush1;
+         phaseScale = 8; uniformWeight = 0.4; activeBrush = cachedBrush1;
          currentPhaseInt = 2;
       } else {
          currentPhaseText.value = "Phase 3 / 3: High Fidelity Accents"
