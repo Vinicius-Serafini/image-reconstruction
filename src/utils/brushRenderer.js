@@ -65,10 +65,18 @@ export const drawBrushStroke = (ctx, x, y, targetData, angleMap, magnitudeMap, w
   }
 
   const angleRad = nativeAngle * (Math.PI / 180);
+  let finalAngleRad = angleRad;
+
+  // Task 26: Angle Mutation Logic (Jitter/Drift)
+  if (Math.random() < ((config.angleMutationChance ?? 5) / 100)) {
+      const maxVarDeg = config.brushAngleVar ?? 15;
+      const varOffsetRad = (Math.random() * 2 - 1) * maxVarDeg * (Math.PI / 180);
+      finalAngleRad += varOffsetRad;
+  }
 
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angleRad);
+  ctx.rotate(finalAngleRad);
   ctx.globalAlpha = flow;
   
   if (brushImage) {

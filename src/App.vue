@@ -13,6 +13,8 @@ const config = reactive({
   sizeMutationChance: 5,
   targetProximity: 95,
   brushFlow: 80,
+  brushAngleVar: 15,
+  angleMutationChance: 5,
   originalImage: null,
   quantizedImage: null,
   edgeImage: null,
